@@ -1,0 +1,80 @@
+# Evidencias del despliegue
+
+Pega debajo de cada apartado la salida **real** de tu terminal (Git Bash).
+
+## 1. Contenedores en marcha
+
+```bash
+docker compose ps
+```
+
+```
+NAME                         IMAGE                                                                     COMMAND                  SERVICE    CREATED          STATUS          PORTS
+examen-gimnasio-backend-1    examen-gimnasio-backend                                                   "uv run --no-dev uvi…"   backend    32 seconds ago   Up 31 seconds   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+examen-gimnasio-frontend-1   sha256:86fa4c5eb8629ccb0da3860b07c42fd8aecdca718daac2166b31756642a6389e   "uv run --no-dev str…"   frontend   24 minutes ago   Up 31 seconds   0.0.0.0:8501->8501/tcp, [::]:8501->8501/tcp```
+
+## 2. Backend vivo
+
+```bash
+curl -s http://localhost:8000/health
+```
+
+```
+{"status":"ok"}
+```
+
+## 3. Predicción desde otra terminal, con la clave
+
+```bash
+curl -s -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: <TU_CLAVE>" \
+  -d '{"edad": 35, "meses_antiguedad": 12, "visitas_mes": 6, "plan": "estandar", "cuota_mensual": 42.0, "entrenador_personal": "no", "quejas_ultimo_anio": 0}'
+```
+
+```
+{"probabilidad_baja":0.6054,"riesgo":"alto","version_modelo":"1.0.0"}
+```
+
+## 4. La misma petición sin clave
+
+```bash
+curl -s -i -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"edad": 35}'
+```
+
+```
+HTTP/1.1 401 Unauthorized
+date: Wed, 09 Dec 2026 17:41:58 GMT
+server: uvicorn
+content-length: 38
+content-type: application/json
+
+{"detail":"La API Key no es correcta"}
+```
+
+## 5. Frontend conectado
+
+Captura de `http://localhost:8501` con una predicción. Guárdala en esta carpeta
+como `frontend.png`.
+
+## 6. Nota orientativa
+
+```bash
+uv run --no-project python scripts/nota.py
+```
+
+```
+Bloque                          Tests       Puntos
+A - Proyecto y entorno           5/5      1.50 / 1.5
+B - Datos y preprocesado        13/13     2.50 / 2.5
+C - Contrato, modelo y API      33/33     3.50 / 3.5
+
+D - Despliegue con Docker Compose
+  [x] Backend en contenedor responde en :8000/health (0.75)
+  [x] POST /predict: 200 con la clave de .env y 401 sin ella (0.75)
+  [x] Frontend en contenedor responde en :8501 (0.5)
+  [x] El frontend llega al backend por la red de compose (0.5)
+D - Despliegue                            2.50 / 2.5
+
+NOTA ORIENTATIVA                          10.00 / 10
+```
